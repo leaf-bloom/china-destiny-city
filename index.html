@@ -31,13 +31,13 @@ button{font:inherit;cursor:pointer}.wrap{max-width:920px;margin:auto;padding:22p
 .resulthead{text-align:center}.resulthead .small{color:var(--gold);font-size:11px;letter-spacing:3px}.resulthead h2{font-size:32px;margin:8px 0}.score{font-size:48px;color:var(--gold);font-weight:800}.score span{font-size:14px;color:#a9bfd2}.cityhero{border:1px solid #355675;border-radius:17px;overflow:hidden;margin:16px 0;background:linear-gradient(130deg,#143d5c,#0c2037);padding:20px;text-align:center}.city-photo{position:relative;width:100%;height:210px;border-radius:13px;overflow:hidden;margin:0 auto 14px;background:linear-gradient(135deg,#183d5a,#10253b);display:flex;align-items:center;justify-content:center}
 .city-photo img{width:100%;height:100%;object-fit:cover;display:block}
 .city-photo-placeholder{font-size:42px;opacity:.9;text-shadow:0 4px 16px #000}
-.photo-credit{position:absolute;left:0;right:0;bottom:0;padding:18px 9px 6px;background:linear-gradient(transparent,rgba(0,0,0,.78));font-size:9px;color:#d2dfeb;text-align:left}
+.photo-credit{position:absolute;left:0;right:0;bottom:0;padding:18px 9px 6px;background:linear-gradient(transparent,rgba(0,0,0,.78));font-size:9px;color:#d2dfeb;text-align:left;line-height:1.4}.photo-credit a{display:none}
 .cityhero .city-photo{height:230px}
 .rank{position:relative;overflow:hidden}
 .rank-photo{height:112px;margin:-14px -14px 10px;border-radius:12px 12px 0 0}
 .rank-photo .city-photo-placeholder{font-size:30px}
 .photo-note{font-size:10px;color:#7f9bb5;text-align:center;margin:8px 0 2px}
-.cityhero .symbol{font-size:48px}.cityhero h3{font-size:27px;margin:5px}.cityhero p{color:#bdd0e1;line-height:1.7;font-size:13px;margin:8px auto;max-width:480px}.tags{display:flex;gap:7px;justify-content:center;flex-wrap:wrap}.tag{font-size:11px;color:#b9eefa;border:1px solid #3a7890;border-radius:20px;padding:5px 9px}
+.cityhero h3{font-size:27px;margin:12px 5px 5px}.cityhero p{color:#bdd0e1;line-height:1.7;font-size:13px;margin:8px auto;max-width:480px}.tags{display:flex;gap:7px;justify-content:center;flex-wrap:wrap}.tag{font-size:11px;color:#b9eefa;border:1px solid #3a7890;border-radius:20px;padding:5px 9px}
 .ranks{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.rank{border:1px solid #294765;background:#0d2035;border-radius:13px;padding:14px}.rank b{font-size:18px}.rank strong{float:right;color:var(--gold)}.rank p{font-size:11px;color:#9db4c9;line-height:1.5;margin:7px 0 0}
 .note{font-size:11px;color:#728ba4;line-height:1.7;margin-top:16px}.hidden{display:none!important}.footer{text-align:center;color:#58738d;font-size:10px;margin:24px 0}
 @media(max-width:900px){.quiz-layout{grid-template-columns:1fr}.quiz-map-panel{position:relative;top:auto;order:-1}.quiz-map-panel .map{max-height:310px}.quiz-panel .options{grid-template-columns:1fr 1fr}}
@@ -156,7 +156,7 @@ button{font:inherit;cursor:pointer}.wrap{max-width:920px;margin:auto;padding:22p
   <button class="btn secondary" id="friendImport">输入好友分享码</button>
   <button class="btn secondary" id="friendClear">清除好友结果</button>
  </div>
- <p class="photo-note">最终 TOP 3 城市均展示当地地标或特色风景图，优先按城市与省份检索；图片来自 Wikimedia Commons，需联网加载，答题与离线地图不受影响。</p>
+ <p class="photo-note">城市风景图片需联网加载；若未找到可靠匹配图片，将显示简洁占位图。</p>
  <div class="actions" style="justify-content:center;flex-wrap:wrap"><button class="btn primary" id="share">分享我的命运之城</button><button class="btn secondary" id="again">再测一次</button></div>
  <p class="note">匹配指数是根据本游戏设定的偏好权重计算的娱乐性分数，不代表真实宜居评价。房价、收入、就业、医疗等现实条件请结合最新可靠资料独立判断。</p>
  </section>
@@ -916,49 +916,89 @@ function calculate(){
    .sort((a,b)=>b.score-a.score || cities[a.index].name.localeCompare(cities[b.index].name,"zh-CN"));
 }
 function photoSlot(city,id,compact=false){
- const symbol=city.emoji||"🏙️";
- return `<div class="city-photo ${compact?"rank-photo":""}" id="${id}"><div class="city-photo-placeholder">${symbol}</div><div class="photo-credit">当地地标 / 特色风景 · 图片加载需要网络</div></div>`;
+ return `<div class="city-photo ${compact?"rank-photo":""}" id="${id}"><div class="city-photo-placeholder">城市风景</div><div class="photo-credit" hidden></div></div>`;
 }
 async function loadLandmarkPhoto(city,slotId){
  const slot=$(slotId);if(!slot)return;
  const credit=slot.querySelector(".photo-credit");
- // 优先用“城市+省份+代表性地标”检索，减少同名城市或泛化建筑图片。
- const queries=[
-  `${city.name} ${city.province} 著名地标 景点`,
-  `${city.name} ${city.province} 城市风光`,
-  `${city.name} ${city.province} 风景`,
-  `${city.name} 中国 地标`
- ];
+ const cityAliases={
+  "杭州":["Hangzhou","West Lake","Xihu","Leifeng Pagoda"],
+  "青岛":["Qingdao","Tsingtao","Zhanqiao","May Fourth Square"],
+  "温州":["Wenzhou","Yandang Mountain"],
+  "北京":["Beijing","Forbidden City","Great Wall","Temple of Heaven"],
+  "上海":["Shanghai","The Bund","Oriental Pearl Tower"],
+  "广州":["Guangzhou","Canton Tower","Chen Clan Ancestral Hall"],
+  "深圳":["Shenzhen","Ping An Finance Centre"],
+  "成都":["Chengdu","Panda Base","Wuhou Shrine"],
+  "重庆":["Chongqing","Hongya Cave","Yangtze River"],
+  "西安":["Xi'an","Xian","Terracotta Army","Giant Wild Goose Pagoda"],
+  "南京":["Nanjing","Sun Yat-sen Mausoleum","Confucius Temple"],
+  "苏州":["Suzhou","Humble Administrator's Garden","Tiger Hill"],
+  "武汉":["Wuhan","Yellow Crane Tower"],
+  "长沙":["Changsha","Yuelu Mountain","Orange Isle"],
+  "厦门":["Xiamen","Gulangyu","Kulangsu"],
+  "福州":["Fuzhou","Three Lanes and Seven Alleys"],
+  "宁波":["Ningbo","Tianyi Pavilion"],
+  "济南":["Jinan","Baotu Spring"],
+  "大连":["Dalian","Xinghai Square"],
+  "哈尔滨":["Harbin","Saint Sophia Cathedral","Ice Festival"],
+  "昆明":["Kunming","Dianchi Lake","Stone Forest"],
+  "贵阳":["Guiyang","Qingyan Ancient Town"],
+  "南宁":["Nanning","Qingxiu Mountain"],
+  "海口":["Haikou","Qilou Old Street"],
+  "三亚":["Sanya","Wuzhizhou","Nanshan Temple"],
+  "拉萨":["Lhasa","Potala Palace"],
+  "兰州":["Lanzhou","Yellow River Mother"],
+  "银川":["Yinchuan","Western Xia Tombs"],
+  "乌鲁木齐":["Urumqi","Heavenly Lake"],
+  "呼和浩特":["Hohhot","Dazhao Temple"]
+ };
+ const aliases=cityAliases[city.name]||[city.name];
+ const badTerms=/map|地图|logo|icon|flag|coat of arms|poster|book cover|document|screenshot|diagram|chart|seal|emblem|symbol|地图|示意图|书籍|封面|截图|徽标|国旗/i;
  try{
-  let page=null;
-  for(const q of queries){
-   const params=new URLSearchParams({action:"query",format:"json",origin:"*",generator:"search",gsrsearch:q,gsrnamespace:"6",gsrlimit:"5",prop:"imageinfo",iiprop:"url|extmetadata",iiurlwidth:"1400"});
+  let candidates=[];
+  for(const alias of aliases){
+   const params=new URLSearchParams({action:"query",format:"json",origin:"*",generator:"search",gsrsearch:alias+" filetype:bitmap",gsrnamespace:"6",gsrlimit:"10",prop:"imageinfo",iiprop:"url|extmetadata",iiurlwidth:"1400"});
    const response=await fetch("https://commons.wikimedia.org/w/api.php?"+params.toString());
    if(!response.ok)continue;
    const data=await response.json(),pages=data.query&&data.query.pages?Object.values(data.query.pages):[];
-   page=pages.find(p=>p.imageinfo&&p.imageinfo[0]&&(p.imageinfo[0].thumburl||p.imageinfo[0].url));
-   if(page)break;
+   for(const p of pages){
+    const info=p.imageinfo&&p.imageinfo[0];if(!info||!(info.thumburl||info.url))continue;
+    const meta=info.extmetadata||{};
+    const hay=(p.title+" "+(meta.ImageDescription&&meta.ImageDescription.value||"")).replace(/<[^>]*>/g," ").toLowerCase();
+    if(badTerms.test(hay))continue;
+    const aliasLower=alias.toLowerCase();
+    const aliasWords=aliasLower.split(/\s+/).filter(w=>w.length>2);
+    const matches=aliasWords.some(w=>hay.includes(w));
+    if(!matches)continue;
+    const title=(p.title||"").toLowerCase();
+    const score=(title.includes(aliasLower)?10:0)+(hay.includes(city.name.toLowerCase())?5:0)+(info.width&&info.height&&info.width>info.height?1:0);
+    candidates.push({page:p,score});
+   }
+   if(candidates.length)break;
   }
-  if(!page)throw new Error("no city image");
-  const info=page.imageinfo[0],meta=info.extmetadata||{},img=document.createElement("img");
-  img.alt=`${city.name}代表性地标或城市风光`;img.loading="lazy";img.src=info.thumburl||info.url;
-  img.onerror=()=>{img.remove();if(credit)credit.textContent="图片加载失败 · 请检查网络"};
+  candidates.sort((a,b)=>b.score-a.score);
+  const chosen=candidates[0]&&candidates[0].page;
+  if(!chosen)throw new Error("No sufficiently relevant city image");
+  const info=chosen.imageinfo[0],meta=info.extmetadata||{},img=document.createElement("img");
+  img.alt=city.name+"城市地标或风景";img.loading="lazy";img.referrerPolicy="no-referrer";img.src=info.thumburl||info.url;
+  img.onerror=()=>{img.remove();const ph=slot.querySelector(".city-photo-placeholder");if(ph)ph.textContent="暂未找到可用图片"};
   slot.insertBefore(img,credit);
-  const artist=(meta.Artist&&meta.Artist.value||"作者信息见来源页").replace(/<[^>]*>/g," ").replace(/\\s+/g," ").trim();
-  const license=(meta.LicenseShortName&&meta.LicenseShortName.value)||"授权信息见来源页";
-  const link=document.createElement("a");link.href="https://commons.wikimedia.org/wiki/"+encodeURIComponent(page.title.replace(/ /g,"_"));link.target="_blank";link.rel="noopener noreferrer";link.style.color="inherit";
-  const fileLabel=page.title.replace(/^File:/,"").replace(/_/g," ");
-  link.textContent=`${fileLabel} · ${artist} · ${license} · Wikimedia Commons`;
-  credit.textContent="";credit.appendChild(link);
- }catch(e){if(credit)credit.textContent="暂未找到当地图片 · 可稍后重试"}
+  const artist=(meta.Artist&&meta.Artist.value||"").replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim();
+  const license=(meta.LicenseShortName&&meta.LicenseShortName.value)||"";
+  const source=[artist,license,"Wikimedia Commons"].filter(Boolean).join(" · ");
+  if(credit&&source){credit.textContent=source;credit.hidden=false;}
+ }catch(e){
+  const ph=slot.querySelector(".city-photo-placeholder");if(ph)ph.textContent="城市风景图片暂不可用";
+ }
 }
 function finish(){
  ranked=calculate().slice(0,3);activeCities=new Set(ranked.map(x=>x.index));
  $("quiz").classList.remove("hidden");$("quizPanel").classList.add("hidden");$("result").classList.remove("hidden");showMap();
  let first=ranked[0],c=cities[first.index];
  $("score").innerHTML=Math.min(98,Math.max(68,first.score))+'<span> / 100 匹配指数</span>';
- $("mainCity").innerHTML=photoSlot(c,"topCityPhoto")+`<div class="symbol">${c.emoji}</div><h3>${c.name}</h3><div class="tags"><span class="tag">${c.tag.split(" · ")[0]}</span><span class="tag">${c.climate}</span></div><p>${c.desc}</p>`;
- $("otherCities").innerHTML=ranked.slice(1,3).map((r,i)=>{let x=cities[r.index],id="rankCityPhoto"+i;return `<div class="rank">${photoSlot(x,id,true)}<b>${x.emoji} ${x.name}</b><strong>${Math.min(97,Math.max(65,r.score))}%</strong><p>${x.tag}<br>${x.desc}</p></div>`}).join("");
+ $("mainCity").innerHTML=photoSlot(c,"topCityPhoto")+`<h3>${c.name}</h3><div class="tags"><span class="tag">${c.tag.split(" · ")[0]}</span><span class="tag">${c.climate}</span></div><p>${c.desc}</p>`;
+ $("otherCities").innerHTML=ranked.slice(1,3).map((r,i)=>{let x=cities[r.index],id="rankCityPhoto"+i;return `<div class="rank">${photoSlot(x,id,true)}<b>${x.name}</b><strong>${Math.min(97,Math.max(65,r.score))}%</strong><p>${x.tag}<br>${x.desc}</p></div>`}).join("");
  ranked.forEach((r,i)=>loadLandmarkPhoto(cities[r.index],i===0?"topCityPhoto":"rankCityPhoto"+(i-1)));
  renderFriendComparison();
  window.scrollTo({top:0,behavior:"smooth"});
