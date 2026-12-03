@@ -100,6 +100,26 @@ button{font:inherit;cursor:pointer}.wrap{max-width:920px;margin:auto;padding:22p
 .couple-share{display:block;margin:10px auto 0}
 @media(max-width:440px){.couple-list{grid-template-columns:1fr}}
 
+/* Final result: enlarged map and three highlighted city profiles */
+#result{max-width:1120px}
+#result .mapbox{max-width:none;width:100%;margin:18px auto 22px}
+#result .map{min-height:0;height:auto;aspect-ratio:760/500}
+#result .mapfoot{font-size:12px;padding:10px 18px 14px}
+#result .city{opacity:.12;fill:#25445f;fill-opacity:.3;stroke:#5e7890;stroke-width:.55;pointer-events:none}
+#result .city.off{opacity:.12}
+#result .city.final{opacity:1;fill:#ff5277;fill-opacity:.94;stroke:#fff1f4;stroke-width:1.5;filter:drop-shadow(0 0 7px #ff5277)}
+#result .city.top2{fill:#35dcff;stroke:#e6fbff;filter:drop-shadow(0 0 7px #35dcff)}
+#result .city.top3{fill:#ffd166;stroke:#fff4cf;filter:drop-shadow(0 0 7px #ffd166)}
+.top3-marker{pointer-events:none}.marker-pulse{animation:destinyPulse 1.8s ease-out infinite;transform-box:fill-box;transform-origin:center}
+.top3-map-label{font:700 13px system-ui,sans-serif;paint-order:stroke;stroke:#06182a;stroke-width:3px;stroke-linejoin:round}
+@keyframes destinyPulse{0%{transform:scale(.7);opacity:.7}100%{transform:scale(1.9);opacity:0}}
+#mainCity{padding:28px 24px;background:linear-gradient(135deg,#163e5d,#0b2036);border-color:#ff5277}
+#mainCity h3{font-size:34px;margin:8px 0 2px}.destiny-card-kicker,.destiny-rank-kicker{font-size:11px;letter-spacing:2px;color:#ffd166;font-weight:800}
+.destiny-province{font-size:12px;color:#91aec7;margin:5px 0 12px}#mainCity p{max-width:760px;margin:12px auto;color:#d2e4f2;font-size:15px;line-height:1.8}
+.destiny-score{font-size:28px;font-weight:800;color:#ffd166;margin-top:12px}.destiny-score small{font-size:11px;color:#9db4c9;margin-left:7px}
+#otherCities{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.destiny-rank{padding:20px;background:linear-gradient(145deg,#102b45,#0a1d31);border:1px solid #35dcff66}.destiny-rank.rank-3{border-color:#ffd16677}
+.destiny-rank-title{display:flex;align-items:center;justify-content:space-between;margin-top:8px}.destiny-rank-title b{font-size:25px;color:#f0f8ff}.destiny-rank-title strong{font-size:24px;color:#35dcff}.rank-3 .destiny-rank-title strong{color:#ffd166}.destiny-rank-title small{font-size:11px}.destiny-rank p{font-size:13px;color:#c0d3e3;line-height:1.7;margin:12px 0 0}
+@media(max-width:620px){#result{padding:14px}#result .map{min-height:0}#mainCity h3{font-size:28px}#otherCities{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -963,18 +983,27 @@ async function loadLandmarkPhoto(city,slotId){
   slot.setAttribute("aria-label",city.name+"暂无可用城市图片");
  }
 }
+function renderTop3Map(){
+ const svg=document.querySelector('#result .map'),cityLayer=$('cityShapes');if(!svg||!cityLayer)return;
+ let layer=$('top3Markers');if(!layer){layer=document.createElementNS('http://www.w3.org/2000/svg','g');layer.id='top3Markers';layer.setAttribute('aria-label','TOP 3 命运之城标记');cityLayer.parentNode.insertBefore(layer,cityLayer.nextSibling);}layer.replaceChildren();
+ const ns='http://www.w3.org/2000/svg',colors=['#ff5277','#35dcff','#ffd166'];
+ ranked.forEach((r,i)=>{const city=cities[r.index],g=document.createElementNS(ns,'g');g.setAttribute('class','top3-marker marker-'+(i+1));g.setAttribute('transform','translate('+city.x+' '+city.y+')');
+ const pulse=document.createElementNS(ns,'circle');pulse.setAttribute('r',i===0?'12':'9');pulse.setAttribute('class','marker-pulse');pulse.setAttribute('fill',colors[i]);pulse.setAttribute('opacity','.24');g.appendChild(pulse);
+ const dot=document.createElementNS(ns,'circle');dot.setAttribute('r',i===0?'6.5':'5.5');dot.setAttribute('fill',colors[i]);dot.setAttribute('stroke','#fff');dot.setAttribute('stroke-width','2');g.appendChild(dot);
+ const label=document.createElementNS(ns,'text');label.setAttribute('x','10');label.setAttribute('y',i===0?'-10':'-8');label.setAttribute('class','top3-map-label');label.setAttribute('fill',colors[i]);label.textContent=(i+1)+' '+city.name;g.appendChild(label);layer.appendChild(g);});
+}
 function finish(){
  ranked=calculate().slice(0,3);activeCities=new Set(ranked.map(x=>x.index));
- $("quiz").classList.remove("hidden");$("quizPanel").classList.add("hidden");$("result").classList.remove("hidden");showMap();
- let first=ranked[0],c=cities[first.index];
- $("score").innerHTML=Math.min(98,Math.max(68,first.score))+'<span> / 100 匹配指数</span>';
- $("mainCity").innerHTML=photoSlot(c,"topCityPhoto")+`<h3>${c.name}</h3><div class="tags"><span class="tag">${c.tag.split(" · ")[0]}</span><span class="tag">${c.climate}</span></div><p>${c.desc}</p>`;
- $("otherCities").innerHTML=ranked.slice(1,3).map((r,i)=>{let x=cities[r.index],id="rankCityPhoto"+i;return `<div class="rank">${photoSlot(x,id,true)}<b>${x.name}</b><strong>${Math.min(97,Math.max(65,r.score))}%</strong><p>${x.tag}<br>${x.desc}</p></div>`}).join("");
- ranked.forEach((r,i)=>loadLandmarkPhoto(cities[r.index],i===0?"topCityPhoto":"rankCityPhoto"+(i-1)));
- renderFriendComparison();
- window.scrollTo({top:0,behavior:"smooth"});
+ $('quiz').classList.remove('hidden');$('quizPanel').classList.add('hidden');$('result').classList.remove('hidden');
+ const mapBox=document.querySelector('.quiz-map-panel .mapbox'),result=$('result'),main=$('mainCity');if(mapBox)result.insertBefore(mapBox,main);
+ showMap();renderTop3Map();
+ const first=ranked[0],c=cities[first.index],score=Math.min(98,Math.max(68,first.score));
+ $('score').innerHTML=score+'<span> / 100 匹配指数</span>';
+ main.innerHTML='<div class="destiny-card-kicker">NO.1 · 最匹配城市</div><h3>'+c.name+'</h3><div class="destiny-province">'+(c.province||'中国')+'</div><div class="tags"><span class="tag">'+c.tag.split(' · ')[0]+'</span><span class="tag">'+c.climate+'</span></div><p>'+c.desc+'</p><div class="destiny-score">'+score+'<small>匹配指数</small></div>';
+ $('otherCities').innerHTML=ranked.slice(1,3).map((r,i)=>{const x=cities[r.index],rank=i+2,v=Math.min(97,Math.max(65,r.score));return '<article class="rank destiny-rank rank-'+rank+'"><div class="destiny-rank-kicker">NO.'+rank+' · 值得探索</div><div class="destiny-rank-title"><b>'+x.name+'</b><strong>'+v+'<small> 分</small></strong></div><div class="destiny-province">'+(x.province||'中国')+'</div><div class="tags"><span class="tag">'+x.tag.split(' · ')[0]+'</span><span class="tag">'+x.climate+'</span></div><p>'+x.desc+'</p></article>';}).join('');
+ renderFriendComparison();window.scrollTo({top:0,behavior:'smooth'});
 }
-function reset(){current=0;answers=[];questions=[...coreQuestions];activeCities=new Set(cities.map((c,i)=>i));ranked=cities.map((c,i)=>({index:i,score:50}));$("mapStatus").textContent=TOTAL_CITIES+" 个候选城市已点亮";$("result").classList.add("hidden");$("quiz").classList.add("hidden");$("quizPanel").classList.remove("hidden");$("cityExplorer").classList.remove("hidden");$("welcome").classList.remove("hidden");showMap();window.scrollTo({top:0,behavior:"smooth"})}
+function reset(){const mapBox=document.querySelector('#result .mapbox'),mapPanel=document.querySelector('.quiz-map-panel');if(mapBox&&mapPanel)mapPanel.appendChild(mapBox);const markers=$('top3Markers');if(markers)markers.remove();current=0;answers=[];questions=[...coreQuestions];activeCities=new Set(cities.map((c,i)=>i));ranked=cities.map((c,i)=>({index:i,score:50}));$("mapStatus").textContent=TOTAL_CITIES+" 个候选城市已点亮";$("result").classList.add("hidden");$("quiz").classList.add("hidden");$("quizPanel").classList.remove("hidden");$("cityExplorer").classList.remove("hidden");$("welcome").classList.remove("hidden");showMap();window.scrollTo({top:0,behavior:"smooth"})}
 $("start").onclick=start;$("restart").onclick=reset;$("again").onclick=reset;$("back").onclick=()=>{if(current>0){current--;renderQ()}};$("share").onclick=async()=>{
  const c=cities[ranked[0].index],names=ranked.map((r,i)=>`${i+1}. ${cities[r.index].name}（${r.score}分）`).join("\n");
  const link=getFriendLink(),code=getFriendCode();
