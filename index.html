@@ -843,11 +843,13 @@ function chooseFollowups(){
 }
 function showMap(previousActive=null){
  let active=activeCities;
- const n=active.size;
+ const n=active.size,rankOrder=ranked.map(x=>x.index);
  document.querySelectorAll(".city").forEach(el=>{
-   let i=+el.dataset.i, on=active.has(i);
+   let i=+el.dataset.i,on=active.has(i),rankIndex=rankOrder.indexOf(i);
    el.classList.toggle("off",!on);
    el.classList.toggle("final",n<=3&&on);
+   el.classList.toggle("top2",n<=3&&rankIndex===1);
+   el.classList.toggle("top3",n<=3&&rankIndex===2);
    if(previousActive&&previousActive.has(i)&&!on){
      el.classList.remove("eliminating");
      void el.getBoundingClientRect();
@@ -856,7 +858,7 @@ function showMap(previousActive=null){
    }
  });
  $("litCount").textContent=n;
- $("mapStatus").textContent=n<=3?"最终候选城市":"剩余 "+n+" 个候选城市";
+ $("mapStatus").textContent=n<=3?"TOP 3 命运之城已高亮":"剩余 "+n+" 个候选城市";
  $("mapProgress").textContent=Math.round((TOTAL_CITIES-n)/TOTAL_CITIES*100)+"%";
 }
 function start(){current=0;answers=[];questions=[...coreQuestions];activeCities=new Set(cities.map((c,i)=>i));ranked=cities.map((c,i)=>({index:i,score:50}));showMap();$("welcome").classList.add("hidden");$("cityExplorer").classList.add("hidden");$("result").classList.add("hidden");$("quiz").classList.remove("hidden");$("quizPanel").classList.remove("hidden");window.scrollTo({top:$("quiz").getBoundingClientRect().top+window.scrollY-12,behavior:"smooth"});renderQ()}
