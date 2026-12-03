@@ -921,75 +921,46 @@ function photoSlot(city,id,compact=false){
 async function loadLandmarkPhoto(city,slotId){
  const slot=$(slotId);if(!slot)return;
  const placeholder=slot.querySelector(".city-photo-placeholder");
- const curatedFiles={
-  "珠海":["Zhuhai skyline at night.jpg","Zhuhai.jpg","Macau-Zhuhai Skyline seen from Lovers Road.jpg"],
-  "宜昌":["Yichang skyline.jpg","Night view of Yichang.jpg","Yichang.jpg"],
-  "昆明":["Kunming night.jpg","Kunming skyline.jpg","Cityscape of Kunming at dawn - DSC03511.JPG"]
- };
- const aliases={
-  "杭州":["Hangzhou","West Lake Hangzhou"],"青岛":["Qingdao","Qingdao skyline"],
-  "温州":["Wenzhou","Yandang Mountain"],"北京":["Beijing","Beijing skyline"],
-  "上海":["Shanghai","The Bund Shanghai"],"广州":["Guangzhou","Canton Tower"],
-  "深圳":["Shenzhen","Shenzhen skyline"],"成都":["Chengdu","Chengdu skyline"],
-  "重庆":["Chongqing","Hongya Cave"],"西安":["Xi'an","Terracotta Army"],
-  "南京":["Nanjing","Nanjing skyline"],"苏州":["Suzhou","Suzhou gardens"],
-  "武汉":["Wuhan","Yellow Crane Tower"],"长沙":["Changsha","Orange Isle"],
-  "厦门":["Xiamen","Gulangyu"],"福州":["Fuzhou","Three Lanes and Seven Alleys"],
-  "宁波":["Ningbo","Ningbo skyline"],"济南":["Jinan","Baotu Spring"],
-  "大连":["Dalian","Dalian skyline"],"哈尔滨":["Harbin","Saint Sophia Cathedral"],
-  "昆明":["Kunming","Kunming skyline"],"贵阳":["Guiyang","Qingyan Ancient Town"],
-  "南宁":["Nanning","Qingxiu Mountain"],"海口":["Haikou","Haikou old town"],
-  "三亚":["Sanya","Sanya beach"],"拉萨":["Lhasa","Potala Palace"],
-  "兰州":["Lanzhou","Yellow River Lanzhou"],"银川":["Yinchuan","Yinchuan city"],
-  "乌鲁木齐":["Urumqi","Heavenly Lake"],"呼和浩特":["Hohhot","Hohhot city"],
-  "珠海":["Zhuhai","Zhuhai skyline"],"宜昌":["Yichang","Yichang skyline"]
- };
- const badTerms=/\b(map|logo|icon|flag|coat of arms|poster|book cover|document|screenshot|diagram|chart|seal|emblem|symbol)\b|地图|示意图|书籍|封面|截图|徽标|国旗/i;
- async function getFile(title){
-  const params=new URLSearchParams({action:"query",format:"json",origin:"*",titles:"File:"+title,prop:"imageinfo",iiprop:"url",iiurlwidth:"1400"});
-  const res=await fetch("https://commons.wikimedia.org/w/api.php?"+params.toString());
-  if(!res.ok)throw new Error("Commons file lookup failed");
-  const data=await res.json(),page=Object.values(data.query&&data.query.pages||{})[0],info=page&&page.imageinfo&&page.imageinfo[0];
-  return info&&(info.thumburl||info.url)?info:null;
- }
- async function searchFile(query){
-  const params=new URLSearchParams({action:"query",format:"json",origin:"*",generator:"search",gsrsearch:query,gsrnamespace:"6",gsrlimit:"10",prop:"imageinfo",iiprop:"url|extmetadata",iiurlwidth:"1400"});
-  const res=await fetch("https://commons.wikimedia.org/w/api.php?"+params.toString());
-  if(!res.ok)return null;
-  const data=await res.json(),pages=Object.values(data.query&&data.query.pages||{});
-  const usable=pages.filter(p=>{
-   const info=p.imageinfo&&p.imageinfo[0];if(!info||!(info.thumburl||info.url))return false;
-   const text=(p.title+" "+(info.extmetadata&&info.extmetadata.ImageDescription&&info.extmetadata.ImageDescription.value||"")).replace(/<[^>]*>/g," ");
-   if(badTerms.test(text))return false;
-   const mime=info.mime||"";if(mime&&!mime.startsWith("image/"))return false;
-   return !info.width||!info.height||info.width>=500&&info.height>=250;
-  });
-  return usable.length?usable[0].imageinfo[0]:null;
+ const titles=[city.name+"市",city.name];
+ async function wikipediaThumbnail(lang,title){
+  const url="https://"+lang+".wikipedia.org/w/api.php?"+new URLSearchParams({
+   action:"query",format:"json",origin:"*",prop:"pageimages",piprop:"thumbnail",pithumbsize:"1400",redirects:"1",titles:title
+  }).toString();
+  const response=await fetch(url,{headers:{"Accept":"application/json"}});
+  if(!response.ok)throw new Error("Wikipedia image lookup failed");
+  const data=await response.json();
+  const pages=Object.values(data.query&&data.query.pages||{});
+  for(const page of pages){
+   if(!page.thumbnail||!page.thumbnail.source)continue;
+   const pageTitle=(page.title||"").replace(/[（(].*?[）)]/g,"");
+   if(!pageTitle.includes(city.name))continue;
+   return page.thumbnail.source;
+  }
+  return null;
  }
  try{
-  let info=null;
-  for(const title of curatedFiles[city.name]||[]){
-   try{info=await getFile(title);if(info)break}catch(e){}
+  let imageUrl=null;
+  for(const title of titles){
+   try{imageUrl=await wikipediaThumbnail("zh",title);if(imageUrl)break}catch(e){}
   }
-  if(!info){
-   const terms=aliases[city.name]||[city.name,city.name+" 中国"];
-   for(const term of terms){
-    info=await searchFile(term+" city landscape");
-    if(!info)info=await searchFile(term+" China scenery");
-    if(info)break;
+  if(!imageUrl){
+   for(const title of [city.name,city.name+" China"]){
+    try{imageUrl=await wikipediaThumbnail("en",title);if(imageUrl)break}catch(e){}
    }
   }
-  if(!info)throw new Error("No relevant image found");
+  if(!imageUrl)throw new Error("No verified city article image");
   const img=document.createElement("img");
-  img.alt=city.name+"城市地标或风景";img.loading="lazy";img.decoding="async";img.referrerPolicy="no-referrer";img.src=info.thumburl||info.url;
-  img.onerror=()=>{img.remove();if(placeholder)placeholder.textContent="";};
+  img.alt=city.province+city.name+"城市图片";
+  img.loading="lazy";img.decoding="async";img.referrerPolicy="no-referrer";
+  img.src=imageUrl;
+  img.onerror=()=>{img.remove();slot.style.background="linear-gradient(135deg,#173b58,#0d2035)";};
   slot.insertBefore(img,slot.firstChild);
   if(placeholder)placeholder.remove();
   const credit=slot.querySelector(".photo-credit");if(credit)credit.remove();
  }catch(e){
-  if(placeholder)placeholder.textContent="";
+  if(placeholder)placeholder.remove();
   slot.style.background="linear-gradient(135deg,#173b58,#0d2035)";
-  slot.setAttribute("aria-label",city.name+"风景图片暂不可用");
+  slot.setAttribute("aria-label",city.name+"暂无可用城市图片");
  }
 }
 function finish(){
