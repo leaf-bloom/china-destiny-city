@@ -31,7 +31,7 @@ button{font:inherit;cursor:pointer}.wrap{max-width:920px;margin:auto;padding:22p
 .resulthead{text-align:center}.resulthead .small{color:var(--gold);font-size:11px;letter-spacing:3px}.resulthead h2{font-size:32px;margin:8px 0}.score{font-size:48px;color:var(--gold);font-weight:800}.score span{font-size:14px;color:#a9bfd2}.cityhero{border:1px solid #355675;border-radius:17px;overflow:hidden;margin:16px 0;background:linear-gradient(130deg,#143d5c,#0c2037);padding:20px;text-align:center}.city-photo{position:relative;width:100%;height:210px;border-radius:13px;overflow:hidden;margin:0 auto 14px;background:linear-gradient(135deg,#183d5a,#10253b);display:flex;align-items:center;justify-content:center}
 .city-photo img{width:100%;height:100%;object-fit:cover;display:block}
 .city-photo-placeholder{font-size:42px;opacity:.9;text-shadow:0 4px 16px #000}
-.photo-credit{position:absolute;left:0;right:0;bottom:0;padding:18px 9px 6px;background:linear-gradient(transparent,rgba(0,0,0,.78));font-size:9px;color:#d2dfeb;text-align:left;line-height:1.4}.photo-credit a{display:none}
+.photo-credit{display:none!important}.city-photo-placeholder{display:none!important}
 .cityhero .city-photo{height:230px}
 .rank{position:relative;overflow:hidden}
 .rank-photo{height:112px;margin:-14px -14px 10px;border-radius:12px 12px 0 0}
@@ -920,76 +920,76 @@ function photoSlot(city,id,compact=false){
 }
 async function loadLandmarkPhoto(city,slotId){
  const slot=$(slotId);if(!slot)return;
- const credit=slot.querySelector(".photo-credit");
- const cityAliases={
-  "杭州":["Hangzhou","West Lake","Xihu","Leifeng Pagoda"],
-  "青岛":["Qingdao","Tsingtao","Zhanqiao","May Fourth Square"],
-  "温州":["Wenzhou","Yandang Mountain"],
-  "北京":["Beijing","Forbidden City","Great Wall","Temple of Heaven"],
-  "上海":["Shanghai","The Bund","Oriental Pearl Tower"],
-  "广州":["Guangzhou","Canton Tower","Chen Clan Ancestral Hall"],
-  "深圳":["Shenzhen","Ping An Finance Centre"],
-  "成都":["Chengdu","Panda Base","Wuhou Shrine"],
-  "重庆":["Chongqing","Hongya Cave","Yangtze River"],
-  "西安":["Xi'an","Xian","Terracotta Army","Giant Wild Goose Pagoda"],
-  "南京":["Nanjing","Sun Yat-sen Mausoleum","Confucius Temple"],
-  "苏州":["Suzhou","Humble Administrator's Garden","Tiger Hill"],
-  "武汉":["Wuhan","Yellow Crane Tower"],
-  "长沙":["Changsha","Yuelu Mountain","Orange Isle"],
-  "厦门":["Xiamen","Gulangyu","Kulangsu"],
-  "福州":["Fuzhou","Three Lanes and Seven Alleys"],
-  "宁波":["Ningbo","Tianyi Pavilion"],
-  "济南":["Jinan","Baotu Spring"],
-  "大连":["Dalian","Xinghai Square"],
-  "哈尔滨":["Harbin","Saint Sophia Cathedral","Ice Festival"],
-  "昆明":["Kunming","Dianchi Lake","Stone Forest"],
-  "贵阳":["Guiyang","Qingyan Ancient Town"],
-  "南宁":["Nanning","Qingxiu Mountain"],
-  "海口":["Haikou","Qilou Old Street"],
-  "三亚":["Sanya","Wuzhizhou","Nanshan Temple"],
-  "拉萨":["Lhasa","Potala Palace"],
-  "兰州":["Lanzhou","Yellow River Mother"],
-  "银川":["Yinchuan","Western Xia Tombs"],
-  "乌鲁木齐":["Urumqi","Heavenly Lake"],
-  "呼和浩特":["Hohhot","Dazhao Temple"]
+ const placeholder=slot.querySelector(".city-photo-placeholder");
+ const curatedFiles={
+  "珠海":["Zhuhai skyline at night.jpg","Zhuhai.jpg","Macau-Zhuhai Skyline seen from Lovers Road.jpg"],
+  "宜昌":["Yichang skyline.jpg","Night view of Yichang.jpg","Yichang.jpg"],
+  "昆明":["Kunming night.jpg","Kunming skyline.jpg","Cityscape of Kunming at dawn - DSC03511.JPG"]
  };
- const aliases=cityAliases[city.name]||[city.name];
- const badTerms=/map|地图|logo|icon|flag|coat of arms|poster|book cover|document|screenshot|diagram|chart|seal|emblem|symbol|地图|示意图|书籍|封面|截图|徽标|国旗/i;
+ const aliases={
+  "杭州":["Hangzhou","West Lake Hangzhou"],"青岛":["Qingdao","Qingdao skyline"],
+  "温州":["Wenzhou","Yandang Mountain"],"北京":["Beijing","Beijing skyline"],
+  "上海":["Shanghai","The Bund Shanghai"],"广州":["Guangzhou","Canton Tower"],
+  "深圳":["Shenzhen","Shenzhen skyline"],"成都":["Chengdu","Chengdu skyline"],
+  "重庆":["Chongqing","Hongya Cave"],"西安":["Xi'an","Terracotta Army"],
+  "南京":["Nanjing","Nanjing skyline"],"苏州":["Suzhou","Suzhou gardens"],
+  "武汉":["Wuhan","Yellow Crane Tower"],"长沙":["Changsha","Orange Isle"],
+  "厦门":["Xiamen","Gulangyu"],"福州":["Fuzhou","Three Lanes and Seven Alleys"],
+  "宁波":["Ningbo","Ningbo skyline"],"济南":["Jinan","Baotu Spring"],
+  "大连":["Dalian","Dalian skyline"],"哈尔滨":["Harbin","Saint Sophia Cathedral"],
+  "昆明":["Kunming","Kunming skyline"],"贵阳":["Guiyang","Qingyan Ancient Town"],
+  "南宁":["Nanning","Qingxiu Mountain"],"海口":["Haikou","Haikou old town"],
+  "三亚":["Sanya","Sanya beach"],"拉萨":["Lhasa","Potala Palace"],
+  "兰州":["Lanzhou","Yellow River Lanzhou"],"银川":["Yinchuan","Yinchuan city"],
+  "乌鲁木齐":["Urumqi","Heavenly Lake"],"呼和浩特":["Hohhot","Hohhot city"],
+  "珠海":["Zhuhai","Zhuhai skyline"],"宜昌":["Yichang","Yichang skyline"]
+ };
+ const badTerms=/\b(map|logo|icon|flag|coat of arms|poster|book cover|document|screenshot|diagram|chart|seal|emblem|symbol)\b|地图|示意图|书籍|封面|截图|徽标|国旗/i;
+ async function getFile(title){
+  const params=new URLSearchParams({action:"query",format:"json",origin:"*",titles:"File:"+title,prop:"imageinfo",iiprop:"url",iiurlwidth:"1400"});
+  const res=await fetch("https://commons.wikimedia.org/w/api.php?"+params.toString());
+  if(!res.ok)throw new Error("Commons file lookup failed");
+  const data=await res.json(),page=Object.values(data.query&&data.query.pages||{})[0],info=page&&page.imageinfo&&page.imageinfo[0];
+  return info&&(info.thumburl||info.url)?info:null;
+ }
+ async function searchFile(query){
+  const params=new URLSearchParams({action:"query",format:"json",origin:"*",generator:"search",gsrsearch:query,gsrnamespace:"6",gsrlimit:"10",prop:"imageinfo",iiprop:"url|extmetadata",iiurlwidth:"1400"});
+  const res=await fetch("https://commons.wikimedia.org/w/api.php?"+params.toString());
+  if(!res.ok)return null;
+  const data=await res.json(),pages=Object.values(data.query&&data.query.pages||{});
+  const usable=pages.filter(p=>{
+   const info=p.imageinfo&&p.imageinfo[0];if(!info||!(info.thumburl||info.url))return false;
+   const text=(p.title+" "+(info.extmetadata&&info.extmetadata.ImageDescription&&info.extmetadata.ImageDescription.value||"")).replace(/<[^>]*>/g," ");
+   if(badTerms.test(text))return false;
+   const mime=info.mime||"";if(mime&&!mime.startsWith("image/"))return false;
+   return !info.width||!info.height||info.width>=500&&info.height>=250;
+  });
+  return usable.length?usable[0].imageinfo[0]:null;
+ }
  try{
-  let candidates=[];
-  for(const alias of aliases){
-   const params=new URLSearchParams({action:"query",format:"json",origin:"*",generator:"search",gsrsearch:alias+" filetype:bitmap",gsrnamespace:"6",gsrlimit:"10",prop:"imageinfo",iiprop:"url|extmetadata",iiurlwidth:"1400"});
-   const response=await fetch("https://commons.wikimedia.org/w/api.php?"+params.toString());
-   if(!response.ok)continue;
-   const data=await response.json(),pages=data.query&&data.query.pages?Object.values(data.query.pages):[];
-   for(const p of pages){
-    const info=p.imageinfo&&p.imageinfo[0];if(!info||!(info.thumburl||info.url))continue;
-    const meta=info.extmetadata||{};
-    const hay=(p.title+" "+(meta.ImageDescription&&meta.ImageDescription.value||"")).replace(/<[^>]*>/g," ").toLowerCase();
-    if(badTerms.test(hay))continue;
-    const aliasLower=alias.toLowerCase();
-    const aliasWords=aliasLower.split(/\s+/).filter(w=>w.length>2);
-    const matches=aliasWords.some(w=>hay.includes(w));
-    if(!matches)continue;
-    const title=(p.title||"").toLowerCase();
-    const score=(title.includes(aliasLower)?10:0)+(hay.includes(city.name.toLowerCase())?5:0)+(info.width&&info.height&&info.width>info.height?1:0);
-    candidates.push({page:p,score});
-   }
-   if(candidates.length)break;
+  let info=null;
+  for(const title of curatedFiles[city.name]||[]){
+   try{info=await getFile(title);if(info)break}catch(e){}
   }
-  candidates.sort((a,b)=>b.score-a.score);
-  const chosen=candidates[0]&&candidates[0].page;
-  if(!chosen)throw new Error("No sufficiently relevant city image");
-  const info=chosen.imageinfo[0],meta=info.extmetadata||{},img=document.createElement("img");
-  img.alt=city.name+"城市地标或风景";img.loading="lazy";img.referrerPolicy="no-referrer";img.src=info.thumburl||info.url;
-  img.onerror=()=>{img.remove();const ph=slot.querySelector(".city-photo-placeholder");if(ph)ph.textContent="暂未找到可用图片"};
-  slot.insertBefore(img,credit);
-  const artist=(meta.Artist&&meta.Artist.value||"").replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim();
-  const license=(meta.LicenseShortName&&meta.LicenseShortName.value)||"";
-  const source=[artist,license,"Wikimedia Commons"].filter(Boolean).join(" · ");
-  if(credit&&source){credit.textContent=source;credit.hidden=false;}
+  if(!info){
+   const terms=aliases[city.name]||[city.name,city.name+" 中国"];
+   for(const term of terms){
+    info=await searchFile(term+" city landscape");
+    if(!info)info=await searchFile(term+" China scenery");
+    if(info)break;
+   }
+  }
+  if(!info)throw new Error("No relevant image found");
+  const img=document.createElement("img");
+  img.alt=city.name+"城市地标或风景";img.loading="lazy";img.decoding="async";img.referrerPolicy="no-referrer";img.src=info.thumburl||info.url;
+  img.onerror=()=>{img.remove();if(placeholder)placeholder.textContent="";};
+  slot.insertBefore(img,slot.firstChild);
+  if(placeholder)placeholder.remove();
+  const credit=slot.querySelector(".photo-credit");if(credit)credit.remove();
  }catch(e){
-  const ph=slot.querySelector(".city-photo-placeholder");if(ph)ph.textContent="城市风景图片暂不可用";
+  if(placeholder)placeholder.textContent="";
+  slot.style.background="linear-gradient(135deg,#173b58,#0d2035)";
+  slot.setAttribute("aria-label",city.name+"风景图片暂不可用");
  }
 }
 function finish(){
