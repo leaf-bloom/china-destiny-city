@@ -974,7 +974,10 @@ $("start").onclick=start;$("restart").onclick=reset;$("again").onclick=reset;$("
   else prompt("复制下面的好友挑战内容：",txt);
  }catch(e){}
 };
-$("friendImport").onclick=importFriendCode;$("friendClear").onclick=clearFriendResult;$("coupleShare").onclick=shareCoupleSummary;
+const friendImportButton=$("friendImport");if(friendImportButton)friendImportButton.onclick=importFriendCode;
+const friendClearButton=$("friendClear");if(friendClearButton)friendClearButton.onclick=clearFriendResult;
+// 好友比较区为动态渲染内容，使用事件委托，避免初始化时找不到按钮而中断整页脚本。
+document.addEventListener("click",e=>{if(e.target.closest("#coupleShare"))shareCoupleSummary();});
 readFriendFromHash();
 initGeoMap();$("citySearch").addEventListener("input",e=>searchCities(e.target.value));$("citySearch").addEventListener("keydown",e=>{if(e.key==="Escape")$("citySearchResults").classList.remove("open")});selectCity(0);
 </script>
